@@ -1,24 +1,15 @@
 import os
 import textwrap
-import urllib.request
+import matplotlib
 from PIL import Image, ImageDraw, ImageFont
 
 W, H = 1200, 1600
 
-REG_URL = "https://github.com/dejavu-fonts/dejavu-fonts/raw/version_2_37/ttf/DejaVuSans.ttf"
-BOLD_URL = "https://github.com/dejavu-fonts/dejavu-fonts/raw/version_2_37/ttf/DejaVuSans-Bold.ttf"
-
-def get_font_file(url, name):
-    if not os.path.exists(name):
-        urllib.request.urlretrieve(url, name)
-    return name
+FONT_DIR = os.path.join(os.path.dirname(matplotlib.__file__), "mpl-data", "fonts", "ttf")
 
 def font(size, bold=False):
-    if bold:
-        path = get_font_file(BOLD_URL, "DejaVuSans-Bold.ttf")
-    else:
-        path = get_font_file(REG_URL, "DejaVuSans.ttf")
-    return ImageFont.truetype(path, size)
+    name = "DejaVuSans-Bold.ttf" if bold else "DejaVuSans.ttf"
+    return ImageFont.truetype(os.path.join(FONT_DIR, name), size)
 
 def draw_image(summary, date_str, path):
     img = Image.new("RGB", (W, H), "#0f172a")
