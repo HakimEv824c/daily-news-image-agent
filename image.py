@@ -1,32 +1,52 @@
 import os
 import textwrap
 import matplotlib
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw, ImageFont, ImageFilter
 
-W, H = 1200, 1600
-
+W, H = 1200, 1900
 FONT_DIR = os.path.join(os.path.dirname(matplotlib.__file__), "mpl-data", "fonts", "ttf")
 
 def font(size, bold=False):
     name = "DejaVuSans-Bold.ttf" if bold else "DejaVuSans.ttf"
     return ImageFont.truetype(os.path.join(FONT_DIR, name), size)
 
-def draw_image(summary, date_str, path):
-    img = Image.new("RGB", (W, H), "#0f172a")
-    d = ImageDraw.Draw(img)
+def gradient(w, h, top, bottom):
+    img = Image.new("RGB", (w, h))
+    px = img.load()
+    for y in range(h):
+        t = y / (h - 1)
+        row = tuple(int(top[k] + (bottom[k] - top[k]) * t) for k in range(3))
+        for x in range(w):
+            px[x, y] = row
+    return img
 
-    d.rectangle([0, 0, W, 220], fill="#1e293b")
-    d.text((60, 50), summary["title"], font=font(64, True), fill="#f8fafc")
-    d.text((60, 140), date_str, font=font(34), fill="#94a3b8")
+def draw_image(summary, date_str, path):
+    img = gradient(W, H, (10, 14, 32), (24, 18, 58))
+
+    # Soft glow behind the header
+    glow = Image.new("RGB", (W, H), (0, 0, 0))
+    gd = ImageDraw.Draw(glow)
+    gd.ellipse([-200, -300, W + 200, 380], fill=(79, 70, 229))
+    glow = glow.filter(ImageFilter.GaussianBlur(160))
+    img = Image.blend(img, Image.composite(glow, img, glow.convert("L")), 0.55)
+
+    d = ImageDraw.Draw(img)
+    d.text((70, 70), "WORLD NEWS", font=font(34, True), fill="#a5b4fc")
+    d.text((70, 125), summary["title"], font=font(80, True), fill="#ffffff")
+    d.text((70, 235), date_str, font=font(40), fill="#c7d2fe")
 
     colors = ["#38bdf8", "#f472b6", "#facc15", "#4ade80", "#fb923c"]
-    y = 270
+    y = 340
     for i, story in enumerate(summary["stories"][:5]):
         c = colors[i % len(colors)]
-        d.rectangle([60, y, 76, y + 200], fill=c)
-        d.text((110, y), story["headline"], font=font(44, True), fill="#f8fafc")
-        wrapped = textwrap.fill(story["detail"], width=48)
-        d.multiline_text((110, y + 80), wrapped, font=font(32), fill="#cbd5e1", spacing=8)
-        y += 260
+        d.rounded_rectangle([60, y, W - 60, y + 270], radius=32, fill="#1b2142", outline="#2e3669", width=2)
+        d.rounded_rectangle([60, y, 78, y + 270], radius=9, fill=c)
+        d.text((115, y + 25), "0" + str(i + 1), font=font(34, True), fill=c)
+        head = textwrap.fill(story["headline"], width=24)
+        d.text((115, y + 75), head, font=font(48, True), fill="#ffffff")
+        detail = textwrap.fill(story["detail"], width=36)
+        d.multiline_text((115, y + 160), detail, font=font(34), fill="#b6bfe0", spacing=8)
+        y += 300
 
+    d.text((70, H - 80), "Summed up in one image", font=font(30), fill="#6b74a8")
     img.save(path)
