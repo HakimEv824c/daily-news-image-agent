@@ -1,24 +1,24 @@
-from PIL import Image, ImageDraw, ImageFont
+import os
 import textwrap
+import urllib.request
+from PIL import Image, ImageDraw, ImageFont
 
 W, H = 1200, 1600
 
-FONT_PATHS = [
-    "/usr/share/fonts/truetype/dejavu/DejaVuSans{b}.ttf",
-    "/usr/share/fonts/truetype/liberation/LiberationSans-{r}.ttf",
-]
+REG_URL = "https://github.com/dejavu-fonts/dejavu-fonts/raw/version_2_37/ttf/DejaVuSans.ttf"
+BOLD_URL = "https://github.com/dejavu-fonts/dejavu-fonts/raw/version_2_37/ttf/DejaVuSans-Bold.ttf"
+
+def get_font_file(url, name):
+    if not os.path.exists(name):
+        urllib.request.urlretrieve(url, name)
+    return name
 
 def font(size, bold=False):
-    for p in FONT_PATHS:
-        path = p.format(b="-Bold" if bold else "", r="Bold" if bold else "Regular")
-        try:
-            return ImageFont.truetype(path, size)
-        except OSError:
-            continue
-    try:
-        return ImageFont.load_default(size=size)
-    except TypeError:
-        return ImageFont.load_default()
+    if bold:
+        path = get_font_file(BOLD_URL, "DejaVuSans-Bold.ttf")
+    else:
+        path = get_font_file(REG_URL, "DejaVuSans.ttf")
+    return ImageFont.truetype(path, size)
 
 def draw_image(summary, date_str, path):
     img = Image.new("RGB", (W, H), "#0f172a")
