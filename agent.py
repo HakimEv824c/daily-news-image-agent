@@ -27,7 +27,7 @@ def summarize(headlines, date_str):
         '{"title": "short banner title", "stories": [{"headline": "max 8 words", "detail": "max 18 words"}]}'
     )
     resp = client.models.generate_content(
-        model="gemini-2.0-flash",
+        model="gemini-2.5-flash",
         contents=prompt,
     )
     text = resp.text.strip()
