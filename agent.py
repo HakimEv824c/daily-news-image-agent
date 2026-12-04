@@ -1,7 +1,8 @@
 import datetime
 import json
+import os
 import feedparser
-import anthropic
+from google import genai
 from image import draw_image
 
 FEEDS = [
@@ -19,18 +20,19 @@ def collect_headlines(per_feed=8):
     return "\n".join(items)
 
 def summarize(headlines, date_str):
-    client = anthropic.Anthropic()
+    client = genai.Client(api_key=os.environ["GEMINI_API_KEY"])
     prompt = (
         f"Today is {date_str}. Here are world news items:\n{headlines}\n\n"
         "Pick the 5 most important stories. Return only JSON: "
         '{"title": "short banner title", "stories": [{"headline": "max 8 words", "detail": "max 18 words"}]}'
     )
-    msg = client.messages.create(
-        model="claude-sonnet-4-5",
-        max_tokens=1000,
-        messages=[{"role": "user", "content": prompt}],
+    resp = client.models.generate_content(
+        model="gemini-2.0-flash",
+        contents=prompt,
     )
-    return json.loads(msg.content[0].text)
+    text = resp.text.strip()
+    text = text.removeprefix("```json").removeprefix("```").removesuffix("```").strip()
+    return json.loads(text)
 
 def main():
     date_str = datetime.date.today().strftime("%A, %d %B %Y")
