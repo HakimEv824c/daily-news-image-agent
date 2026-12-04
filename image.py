@@ -3,11 +3,21 @@ import textwrap
 
 W, H = 1200, 1600
 
+FONT_PATHS = [
+    "/usr/share/fonts/truetype/dejavu/DejaVuSans{b}.ttf",
+    "/usr/share/fonts/truetype/liberation/LiberationSans-{r}.ttf",
+]
+
 def font(size, bold=False):
-    name = "DejaVuSans-Bold.ttf" if bold else "DejaVuSans.ttf"
+    for p in FONT_PATHS:
+        path = p.format(b="-Bold" if bold else "", r="Bold" if bold else "Regular")
+        try:
+            return ImageFont.truetype(path, size)
+        except OSError:
+            continue
     try:
-        return ImageFont.truetype(name, size)
-    except OSError:
+        return ImageFont.load_default(size=size)
+    except TypeError:
         return ImageFont.load_default()
 
 def draw_image(summary, date_str, path):
